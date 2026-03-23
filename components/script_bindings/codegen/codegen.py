@@ -2629,7 +2629,7 @@ class CGAssertInheritance(CGThing):
             # also has a reflector
             #
             # FIXME *RenderingContext2D should use Inline
-            parentName = "crate::dom::canvasrenderingcontext2d::CanvasRenderingContext2D"
+            parentName = "crate::js::bindings::canvasrenderingcontext2d::CanvasRenderingContext2D"
         args = {
             "parentName": parentName,
             "selfName": selfName,
@@ -2638,7 +2638,7 @@ class CGAssertInheritance(CGThing):
         return f"""
 impl {args['selfName']} {{
     fn __assert_parent_type(&self) {{
-        use crate::dom::bindings::inheritance::HasParent;
+        use crate::js::bindings::inheritance::HasParent;
         // If this type assertion fails, make sure the first field of your
         // DOM struct is of the correct type -- it must be the parent class.
         let _: &{args['parentName']} = self.as_parent();
@@ -2997,7 +2997,7 @@ def DomTypeHolder(descriptors: list[Descriptor],
         if descriptor.interface.isCallback() or descriptor.interface.isIteratorInterface():
             continue
         iface_name = descriptor.interface.identifier.name
-        path = f"crate::dom::{iface_name.lower()}::{firstCap(iface_name)}"
+        path = f"crate::js::bindings::{iface_name.lower()}::{firstCap(iface_name)}"
         elements.append(CGGeneric(f"    type {firstCap(iface_name)} = {path};\n"))
     elements.append(CGGeneric("}\n"))
     return CGList(elements)
@@ -3432,7 +3432,7 @@ class CGIDLInterface(CGThing):
     def define(self) -> str:
         interface = self.descriptor.interface
         name = interface.identifier.name
-        bindingModule = f"crate::dom::bindings::codegen::GenericBindings::{toBindingPath(self.descriptor)}"
+        bindingModule = f"crate::js::bindings::codegen::GenericBindings::{toBindingPath(self.descriptor)}"
         if (interface.getUserData("hasConcreteDescendant", False)
                 or interface.getUserData("hasProxyDescendant", False)):
             depth = self.descriptor.prototypeDepth
@@ -3463,9 +3463,9 @@ class CGIteratorDerives(CGThing):
         iterableInterface = self.descriptor.interface.iterableInterface
         assert iterableInterface is not None
         name = iterableInterface.identifier.name
-        bindingModule = f"crate::dom::bindings::codegen::Bindings::{toBindingPath(self.descriptor)}"
+        bindingModule = f"crate::js::bindings::codegen::Bindings::{toBindingPath(self.descriptor)}"
         return f"""
-impl crate::dom::bindings::iterable::IteratorDerives for {name} {{
+impl crate::js::bindings::iterable::IteratorDerives for {name} {{
     #[inline]
     fn derives(class: &'static DOMClass) -> bool {{
         unsafe {{ ptr::eq(class, &{bindingModule}::Class.get().dom_class) }}
@@ -3484,7 +3484,7 @@ class CGDomObjectWrap(CGThing):
 
     def define(self) -> str:
         ifaceName = self.descriptor.interface.identifier.name
-        bindingModule = f"crate::dom::bindings::codegen::GenericBindings::{toBindingPath(self.descriptor)}"
+        bindingModule = f"crate::js::bindings::codegen::GenericBindings::{toBindingPath(self.descriptor)}"
         return f"""
 impl DomObjectWrap<crate::DomTypeHolder> for {firstCap(ifaceName)} {{
     const WRAP: unsafe fn(
@@ -3510,7 +3510,7 @@ class CGDomObjectIteratorWrap(CGThing):
         iterableInterface = self.descriptor.interface.iterableInterface
         assert iterableInterface is not None
         name = iterableInterface.identifier.name
-        bindingModule = f"crate::dom::bindings::codegen::GenericBindings::{toBindingPath(self.descriptor)}"
+        bindingModule = f"crate::js::bindings::codegen::GenericBindings::{toBindingPath(self.descriptor)}"
         return f"""
 impl DomObjectIteratorWrap<crate::DomTypeHolder> for {name} {{
     const ITER_WRAP: unsafe fn(
@@ -7939,7 +7939,7 @@ class CGStructuredCloneMarker(CGThing):
 impl script_bindings::structuredclone::MarkedAs{self.marker}InIdl for {ifaceName} {{
     #[allow(path_statements)]
     fn assert_{self.marker_lower}() {{
-        crate::dom::bindings::{self.marker_lower}::assert_{self.marker_lower}::<Self>;
+        crate::js::bindings::{self.marker_lower}::assert_{self.marker_lower}::<Self>;
     }}
 }}
 """
@@ -7977,7 +7977,7 @@ class CGConcreteBindingRoot(CGThing):
             self.root = None
             return
 
-        originalBinding = f"crate::dom::bindings::codegen::{prefix.replace('/', '::').replace('Concrete', 'Generic')}"
+        originalBinding = f"crate::js::bindings::codegen::{prefix.replace('/', '::').replace('Concrete', 'Generic')}"
 
         cgthings = []
         for e in enums:
@@ -8079,8 +8079,8 @@ pub(crate) fn GetConstructorObject(
         curr = CGImports(curr, descriptors=[], callbacks=[],
                          dictionaries=[], enums=[], typedefs=[],
                          imports=[
-                             'crate::dom::bindings::import::module::*',
-                             'crate::dom::types::*'],
+                             'crate::js::bindings::import::module::*',
+                             'crate::js::bindings::types::*'],
                          config=config)
 
         # Add the auto-generated comment.
@@ -9020,7 +9020,7 @@ class GlobalGenRoots():
     @staticmethod
     def InterfaceObjectMap(config: Configuration) -> CGThing:
         mods = [
-            "crate::dom::bindings::codegen",
+            "crate::js::bindings::codegen",
             "script_bindings::interfaces::Interface",
         ]
         imports = CGList([CGGeneric(f"use {mod};") for mod in mods], "\n")
@@ -9105,7 +9105,7 @@ class GlobalGenRoots():
                               for d in config.getDescriptors(register=True,
                                                              isCallback=False,
                                                              isIteratorInterface=False)])
-        curr = CGList([CGGeneric(f"pub(crate) use crate::dom::{name.lower()}::{MakeNativeName(name)};\n")
+        curr = CGList([CGGeneric(f"pub(crate) use crate::js::bindings::{name.lower()}::{MakeNativeName(name)};\n")
                        for name in descriptors])
         curr = CGWrapper(curr, pre=AUTOGENERATED_WARNING_COMMENT)
         return curr
@@ -9130,11 +9130,11 @@ class GlobalGenRoots():
     @staticmethod
     def ConcreteInheritTypes(config: Configuration) -> CGThing:
         descriptors = config.getDescriptors(register=True, isCallback=False)
-        imports = [CGGeneric("use crate::dom::types::*;\n"),
+        imports = [CGGeneric("use crate::js::bindings::types::*;\n"),
                    CGGeneric("use script_bindings::codegen::InheritTypes::*;\n"),
-                   CGGeneric("use crate::dom::bindings::conversions::{DerivedFrom, get_dom_class};\n"),
-                   CGGeneric("use crate::dom::bindings::inheritance::Castable;\n"),
-                   CGGeneric("use crate::dom::bindings::reflector::DomObject;\n\n")]
+                   CGGeneric("use crate::js::bindings::conversions::{DerivedFrom, get_dom_class};\n"),
+                   CGGeneric("use crate::js::bindings::inheritance::Castable;\n"),
+                   CGGeneric("use crate::js::bindings::reflector::DomObject;\n\n")]
         allprotos = []
         topTypes = []
         hierarchy = defaultdict(list)

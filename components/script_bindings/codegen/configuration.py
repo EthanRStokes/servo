@@ -268,7 +268,7 @@ class Descriptor(DescriptorProvider):
             self.returnType = 'Rc<%s>' % typeName
             self.argumentType = '&%s' % typeName
             self.nativeType = typeName
-            pathDefault = 'crate::dom::types::%s' % typeName
+            pathDefault = 'crate::js::bindings::types::%s' % typeName
         elif self.interface.isCallback():
             ty = 'crate::codegen::GenericBindings::%sBinding::%s' % (ifaceName, ifaceName)
             pathDefault = ty
@@ -282,7 +282,7 @@ class Descriptor(DescriptorProvider):
             if self.interface.isIteratorInterface():
                 pathDefault = 'crate::iterable::IterableIterator'
             else:
-                pathDefault = 'crate::dom::types::%s' % MakeNativeName(typeName)
+                pathDefault = 'crate::js::bindings::types::%s' % MakeNativeName(typeName)
 
         self.concreteType = "%s%s" % (prefix, typeName)
         self.register = desc.get('register', True)
